@@ -34,7 +34,7 @@ If Blueprint isn't available, use **New → Web Service** instead:
 3. URL: `https://<your-app>.onrender.com/healthz/`
 4. Interval: **5 minutes**. Save it.
 
-The health endpoint also checks the database, so UptimeRobot will email you if the site goes down.
+This check is deliberately light: it never touches the database, so the free Neon database can still sleep when nobody is using the site (Render pings it every few seconds). For a full check including the database, open `/healthz/?deep=1`.
 
 ## 5. Final touches
 - Add the live link to the top of `README.md` and to your resume.

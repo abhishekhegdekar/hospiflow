@@ -2,7 +2,7 @@
 
 HospiFlow is a web app that helps a hospital run its day: OPD tokens and pre-booked appointments, ward beds, lab tests, pharmacy stock, inpatient billing and patient records, with an operations dashboard for management. Privacy is built in from the start.
 
-**Live demo:** _add your Render link here_ · **Demo password:** `HospiFlow@2026` (accounts: `admin`, `reception`, `doctor`, `lab`, `pharmacy`)
+**Live demo:** [hospiflow-yt3r.onrender.com](https://hospiflow-yt3r.onrender.com) · **Demo password:** `HospiFlow@2026` (accounts: `admin`, `reception`, `doctor`, `lab`, `pharmacy`)
 
 ![Dashboard](docs/screenshots/dashboard.png)
 

@@ -136,7 +136,9 @@ class HelperTests(TestCase):
         self.assertEqual(safe_cell("Asha"), "Asha")
 
     def test_health_endpoint(self):
-        self.assertEqual(self.client.get(reverse("health")).json()["database"], "ok")
+        self.assertEqual(self.client.get(reverse("health") + "?deep=1").json()["database"], "ok")
+        with self.assertNumQueries(0):  # the plain check must never wake the database
+            self.assertEqual(self.client.get(reverse("health")).json()["status"], "ok")
 
 
 @override_settings(DEMO_MODE=False)
