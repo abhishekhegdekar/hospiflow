@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Privacy & security{% endblock %}
+{% block content %}
+<h1 class="page-title">Privacy &amp; security</h1>
+<p class="page-sub mb-4">How HospiFlow protects patient data. Designed with India's Digital Personal Data Protection Act, 2023 in mind.</p>
+<div class="row g-3">
+  <div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h6"><i class="bi bi-person-lock text-success me-2"></i>Role-based access</h2>
+    <p class="small text-secondary mb-0">Admin, Doctor and Reception each see only what their job needs. Only Admin sees the dashboard, billing exports and audit log. Doctors can't register or export patients.</p>
+  </div></div></div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h6"><i class="bi bi-eye-slash text-success me-2"></i>Data minimisation</h2>
+    <p class="small text-secondary mb-0">Phone numbers are masked in lists (98XXXXXX12). The API leaves out phone numbers and addresses. The waiting-room screen shows token numbers only, never names.</p>
+  </div></div></div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h6"><i class="bi bi-journal-check text-success me-2"></i>Tamper-proof audit trail</h2>
+    <p class="small text-secondary mb-0">Every record view, change, admission, discharge and export is logged with the user and time. Log entries can't be edited or deleted, even by admins.</p>
+  </div></div></div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h6"><i class="bi bi-clock-history text-success me-2"></i>Automatic sign-out</h2>
+    <p class="small text-secondary mb-0">Sessions end after 30 minutes of inactivity or when the browser closes, so a shared front-desk computer isn't left signed in.</p>
+  </div></div></div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h6"><i class="bi bi-shield-lock text-success me-2"></i>Account protection</h2>
+    <p class="small text-secondary mb-0">Strong password rules and a 15-minute lockout after 5 failed sign-in attempts. Passwords are stored as salted PBKDF2 hashes, never in plain text.</p>
+  </div></div></div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h6"><i class="bi bi-bug text-success me-2"></i>Web security</h2>
+    <p class="small text-secondary mb-0">HTTPS only, a strict Content-Security-Policy with no inline scripts, CSRF protection on every form, clickjacking protection, and "no-store" caching on patient pages. CSV exports are protected against formula injection.</p>
+  </div></div></div>
+</div>
+<p class="small text-secondary mt-4">This is a portfolio demo. All patients, staff and bills are randomly generated.</p>
+{% endblock %}

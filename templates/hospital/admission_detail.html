@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% load hospiflow %}
+{% block title %}Admission · {{ a.patient.full_name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small">
+  <li class="breadcrumb-item"><a href="{% url 'admission_list' %}">Admissions</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ a.patient.full_name }}</li>
+</ol></nav>
+
+<div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="page-title">{{ a.patient.full_name }} <span class="badge badge-soft-{{ a.status|status_color }} align-middle fs-6">{{ a.get_status_display }}</span></h1>
+    <p class="page-sub"><a href="{% url 'patient_detail' a.patient.pk %}" class="mono">{{ a.patient.uhid }}</a> · {{ a.bed }} · {{ a.doctor }} · {{ a.diagnosis }}</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap align-items-start">
+    <a href="{% url 'invoice' a.pk %}" class="btn btn-light"><i class="bi bi-printer me-1"></i>{% if a.status == "ADMITTED" %}Interim bill{% else %}Final bill{% endif %}</a>
+    {% if a.status == "DISCHARGED" %}<a href="{% url 'discharge_summary' a.pk %}" class="btn btn-soft"><i class="bi bi-file-earmark-text me-1"></i>Discharge summary</a>{% endif %}
+    {% if a.status == "ADMITTED" %}
+      {% if is_doctor or is_admin %}<a href="{% url 'lab_order' a.patient.pk %}" class="btn btn-light"><i class="bi bi-eyedropper me-1"></i>Order test</a>{% endif %}
+      <a href="{% url 'vitals_add' a.patient.pk %}" class="btn btn-light"><i class="bi bi-heart-pulse me-1"></i>Vitals</a>
+      {% if is_doctor or is_admin %}<a href="{% url 'discharge' a.pk %}" class="btn btn-primary"><i class="bi bi-box-arrow-right me-1"></i>Discharge</a>{% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header d-flex flex-wrap gap-2 justify-content-between"><span>{% if a.status == "ADMITTED" %}Running bill{% else %}Final bill{% endif %}</span>
+        <span class="small fw-normal">Total <strong>{{ a.bill_total|inr }}</strong> · Paid {{ a.paid_total|inr }} · {% if a.balance_due %}<span class="text-danger fw-semibold">Due {{ a.balance_due|inr }}</span>{% else %}<span class="text-success fw-semibold">Fully paid</span>{% endif %}</span></div>
+      <div class="table-responsive">
+        <table class="table table-stack">
+          <thead><tr><th>Date</th><th>Item</th><th>Category</th><th class="text-end">Amount</th></tr></thead>
+          <tbody>
+            <tr>
+              <td data-label="Date">{{ a.admitted_at|date:"d M" }}{% if a.discharged_at %} – {{ a.discharged_at|date:"d M" }}{% endif %}</td>
+              <td data-label="Item">Room rent: {{ a.bed.ward.name }} × {{ a.days_stayed }} day{{ a.days_stayed|pluralize }}</td>
+              <td data-label="Category"><span class="badge badge-soft-primary">Room</span></td>
+              <td data-label="Amount" class="text-end">{{ a.room_charges|inr }}</td>
+            </tr>
+            {% for c in charges %}
+            <tr>
+              <td data-label="Date">{{ c.created_at|date:"d M, h:i A" }}</td>
+              <td data-label="Item"><div class="text-end text-md-start">{{ c.description }}{% if c.added_by %}<div class="small text-secondary">by {{ c.added_by.get_full_name|default:c.added_by.username }}</div>{% endif %}</div></td>
+              <td data-label="Category"><span class="badge badge-soft-info">{{ c.get_category_display }}</span></td>
+              <td data-label="Amount" class="text-end">{{ c.amount|inr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr><th colspan="3" class="text-end">Total</th><th class="text-end">{{ a.bill_total|inr }}</th></tr></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-0">
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-header">Lab tests</div>
+          <ul class="list-group list-group-flush small">
+            {% for o in lab_orders %}
+              <li class="list-group-item d-flex justify-content-between gap-2 align-items-center">
+                <span>{{ o.test.name }}<span class="d-block text-secondary">{{ o.ordered_at|date:"d M, h:i A" }}</span></span>
+                {% if o.status == "COMPLETED" %}<a href="{% url 'lab_report' o.pk %}" class="text-decoration-none text-end">{% if o.result_value is not None %}{{ o.result_value|floatformat:"-2" }} {{ o.test.unit }}{% else %}{{ o.result_text|truncatechars:24 }}{% endif %} {% include "partials/lab_flag.html" %}</a>
+                {% else %}<span class="badge badge-soft-warning">{{ o.get_status_display }}</span>{% endif %}
+              </li>
+            {% empty %}<li class="list-group-item text-secondary">No tests ordered.</li>{% endfor %}
+          </ul>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-header">Payments</div>
+          <ul class="list-group list-group-flush small">
+            {% for p in payments %}
+              <li class="list-group-item d-flex justify-content-between gap-2">
+                <span>{{ p.get_method_display }}{% if p.reference %} · <span class="mono">{{ p.reference }}</span>{% endif %}<span class="d-block text-secondary">{{ p.created_at|date:"d M, h:i A" }}</span></span>
+                <strong>{{ p.amount|inr }}</strong>
+              </li>
+            {% empty %}<li class="list-group-item text-secondary">No payments yet.</li>{% endfor %}
+          </ul>
+          {% if can_bill and a.balance_due %}
+          <div class="card-body border-top">
+            <form method="post" action="{% url 'payment_add' a.pk %}" novalidate>
+              {% csrf_token %}
+              <div class="row g-2">
+                <div class="col-12 col-sm-6"><label class="form-label small" for="{{ payment_form.amount.id_for_label }}">Amount (₹)</label>{{ payment_form.amount }}</div>
+                <div class="col-12 col-sm-6"><label class="form-label small" for="{{ payment_form.method.id_for_label }}">Method</label>{{ payment_form.method }}</div>
+                <div class="col-12"><label class="form-label small" for="{{ payment_form.reference.id_for_label }}">Reference <span class="text-secondary">(optional)</span></label>{{ payment_form.reference }}</div>
+              </div>
+              <button class="btn btn-primary w-100 mt-2" type="submit"><i class="bi bi-cash-coin me-1"></i>Record payment</button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    {% if a.status == "ADMITTED" and can_dispense %}
+    <div class="card mb-3">
+      <div class="card-header">Dispense medicine</div>
+      <div class="card-body">
+        <form method="post" action="{% url 'dispense' a.pk %}" novalidate>
+          {% csrf_token %}
+          {% include "partials/field.html" with field=dispense_form.medicine %}
+          {% include "partials/field.html" with field=dispense_form.quantity %}
+          <button class="btn btn-primary w-100" type="submit"><i class="bi bi-capsule me-1"></i>Dispense &amp; bill</button>
+          <div class="form-text">Stock is taken from the batch expiring first.</div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+    {% if a.status == "ADMITTED" and can_charge %}
+    <div class="card mb-3">
+      <div class="card-header">Add a charge</div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% include "partials/field.html" with field=form.category %}
+          {% include "partials/field.html" with field=form.description %}
+          {% include "partials/field.html" with field=form.amount %}
+          <button class="btn btn-primary w-100" type="submit"><i class="bi bi-plus-lg me-1"></i>Add to bill</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+    <div class="card">
+      <div class="card-header">Stay</div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between"><span>Admitted</span><span>{{ a.admitted_at|date:"d M Y, h:i A" }}</span></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Discharged</span><span>{{ a.discharged_at|date:"d M Y, h:i A"|default:"–" }}</span></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Room rate</span><span>{{ a.room_rate|inr }}/day</span></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Days billed</span><span>{{ a.days_stayed }}</span></li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load hospiflow %}
+{% block title %}Patients{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">Patient records</h1>
+    <p class="page-sub">{{ page.paginator.count }} patient{{ page.paginator.count|pluralize }}{% if q %} matching "{{ q }}"{% endif %}</p>
+  </div>
+  {% if is_admin or is_reception %}
+  <div class="d-flex gap-2">
+    <a href="{% url 'patient_export' %}?{{ request.GET.urlencode }}" class="btn btn-outline-primary"><i class="bi bi-download me-1"></i>Export CSV</a>
+    <a href="{% url 'patient_create' %}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Register</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <form method="get" class="row g-2" role="search">
+      <div class="col-md-7">
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search by name, UHID or last digits of phone" aria-label="Search patients">
+        </div>
+      </div>
+      <div class="col-7 col-md-3">
+        <select name="gender" class="form-select" aria-label="Filter by gender">
+          <option value="">All genders</option>
+          {% for value, label in genders %}<option value="{{ value }}" {% if request.GET.gender == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-5 col-md-2 d-grid"><button class="btn btn-primary" type="submit">Search</button></div>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover table-stack">
+      <thead><tr><th>UHID</th><th>Name</th><th>Age / Gender</th><th>Blood</th><th>Phone</th><th>Registered</th></tr></thead>
+      <tbody>
+      {% for p in page %}
+        <tr data-href="{% url 'patient_detail' p.pk %}">
+          <td data-label="UHID" class="mono">{{ p.uhid }}</td>
+          <td data-label="Name"><a href="{% url 'patient_detail' p.pk %}" class="fw-semibold text-decoration-none">{{ p.full_name }}</a></td>
+          <td data-label="Age / Gender">{{ p.age_display }} · {{ p.get_gender_display }}</td>
+          <td data-label="Blood">{% if p.blood_group %}<span class="badge badge-soft-danger">{{ p.blood_group }}</span>{% else %}–{% endif %}</td>
+          <td data-label="Phone" class="mono">{{ p.phone|mask_phone }}</td>
+          <td data-label="Registered">{{ p.created_at|date:"d M Y" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty-state"><i class="bi bi-person-x"></i>No patients found.{% if q %} Try a different search.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+<p class="small text-secondary mt-2"><i class="bi bi-shield-lock"></i> Phone numbers are masked in lists. Open a record to see full details; each view is recorded in the audit log.</p>
+{% endblock %}

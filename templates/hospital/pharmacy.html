@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load hospiflow %}
+{% block title %}Pharmacy{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">Pharmacy stock</h1>
+    <p class="page-sub">Stock counts only unexpired batches. Dispensing uses the batch that expires first.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'stock_export' %}" class="btn btn-outline-primary"><i class="bi bi-download me-1"></i>Export CSV</a>
+    <a href="{% url 'medicine_create' %}" class="btn btn-light"><i class="bi bi-plus-lg me-1"></i>Medicine</a>
+    <a href="{% url 'stock_receive' %}" class="btn btn-primary"><i class="bi bi-box-seam me-1"></i>Receive stock</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><a href="?view=low" class="card stat-card h-100 text-decoration-none text-body"><div class="card-body d-flex gap-3 align-items-center">
+    <div class="stat-icon icon-rose"><i class="bi bi-graph-down-arrow"></i></div>
+    <div><div class="stat-value">{{ low|length }}</div><div class="stat-label">At or below reorder level</div></div>
+  </div></a></div>
+  <div class="col-md-4"><div class="card stat-card h-100"><div class="card-body d-flex gap-3 align-items-center">
+    <div class="stat-icon icon-amber"><i class="bi bi-calendar-x"></i></div>
+    <div><div class="stat-value">{{ expiring|length }}</div><div class="stat-label">Batches expiring in {{ warning_days }} days</div></div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card stat-card h-100"><div class="card-body d-flex gap-3 align-items-center">
+    <div class="stat-icon icon-teal"><i class="bi bi-trash3"></i></div>
+    <div><div class="stat-value">{{ expired|length }}</div><div class="stat-label">Expired batches to write off</div></div>
+  </div></div></div>
+</div>
+
+{% if expiring or expired %}
+<div class="card mb-4">
+  <div class="card-header">Expiry watch</div>
+  <div class="table-responsive"><table class="table table-stack">
+    <thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th>Qty</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for b in expired %}
+      <tr data-href="{% url 'medicine_detail' b.medicine.pk %}"><td data-label="Medicine"><a class="fw-semibold text-decoration-none" href="{% url 'medicine_detail' b.medicine.pk %}">{{ b.medicine.name }}</a></td><td data-label="Batch" class="mono">{{ b.batch_no }}</td><td data-label="Expiry">{{ b.expiry_date|date:"d M Y" }}</td><td data-label="Qty">{{ b.quantity }}</td><td data-label="Status"><span class="badge badge-soft-danger">Expired</span></td></tr>
+    {% endfor %}
+    {% for b in expiring %}
+      <tr data-href="{% url 'medicine_detail' b.medicine.pk %}"><td data-label="Medicine"><a class="fw-semibold text-decoration-none" href="{% url 'medicine_detail' b.medicine.pk %}">{{ b.medicine.name }}</a></td><td data-label="Batch" class="mono">{{ b.batch_no }}</td><td data-label="Expiry">{{ b.expiry_date|date:"d M Y" }}</td><td data-label="Qty">{{ b.quantity }}</td><td data-label="Status"><span class="badge badge-soft-warning">Expires {{ b.expiry_date|timeuntil }}</span></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <form method="get" class="row g-2" role="search">
+      <div class="col-md-6"><input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search medicine or generic name" aria-label="Search medicines"></div>
+      <div class="col-7 col-md-4">
+        <select name="view" class="form-select" aria-label="Filter stock">
+          <option value="all">All medicines</option>
+          <option value="low" {% if view == "low" %}selected{% endif %}>Low stock only</option>
+        </select>
+      </div>
+      <div class="col-5 col-md-2 d-grid"><button class="btn btn-primary" type="submit">Filter</button></div>
+    </form>
+  </div>
+  <div class="table-responsive"><table class="table table-hover table-stack">
+    <thead><tr><th>Medicine</th><th>Form</th><th class="text-end">Unit price</th><th class="text-end">In stock</th><th class="text-end">Reorder at</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for m in meds %}
+      <tr data-href="{% url 'medicine_detail' m.pk %}">
+        <td data-label="Medicine"><div class="text-end text-md-start"><a href="{% url 'medicine_detail' m.pk %}" class="fw-semibold text-decoration-none">{{ m.name }}</a><div class="small text-secondary">{{ m.generic_name }}</div></div></td>
+        <td data-label="Form">{{ m.get_form_display }}</td>
+        <td data-label="Unit price" class="text-end">{{ m.unit_price|inr }}</td>
+        <td data-label="In stock" class="text-end fw-semibold">{{ m.stock }}</td>
+        <td data-label="Reorder at" class="text-end">{{ m.reorder_level }}</td>
+        <td data-label="Status">{% if m.stock == 0 %}<span class="badge badge-soft-danger">Out of stock</span>{% elif m.pk in low_ids %}<span class="badge badge-soft-warning">Reorder</span>{% else %}<span class="badge badge-soft-success">OK</span>{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="empty-state"><i class="bi bi-capsule"></i>No medicines found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

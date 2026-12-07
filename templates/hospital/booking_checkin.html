@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Check in{% endblock %}
+{% block content %}
+<div class="mx-auto token-slip">
+  <div class="card"><div class="card-body p-4 text-center">
+    <div class="small text-secondary text-uppercase mb-1">Booking <span class="mono">{{ appt.booking_code }}</span></div>
+    <h1 class="h4 fw-bold">{{ appt.patient.full_name }}</h1>
+    <p class="text-secondary mb-3">{{ appt.doctor }} · {{ appt.date|date:"d M Y" }} at {{ appt.slot_time|time:"h:i A" }}</p>
+    {% if appt.status == "BOOKED" and appt.date == today %}
+      <form method="post">{% csrf_token %}
+        <button class="btn btn-primary btn-lg w-100" type="submit" autofocus><i class="bi bi-person-check me-1"></i>Check in and issue token</button>
+      </form>
+    {% elif appt.status == "BOOKED" and appt.date > today %}
+      <div class="alert alert-info mb-0">This booking is for {{ appt.date|date:"l, j F" }}. Check-in opens on that day.</div>
+    {% elif appt.is_no_show %}
+      <div class="alert alert-warning mb-0">This booking was missed on {{ appt.date|date:"j F" }}. Book a new slot or issue a walk-in token.</div>
+    {% elif appt.token %}
+      <div class="alert alert-success">Already checked in. Token {{ appt.token }}.</div>
+      <a href="{% url 'opd_slip' appt.pk %}" class="btn btn-light">Show token slip</a>
+    {% else %}
+      <div class="alert alert-secondary mb-0">This booking was {{ appt.get_status_display|lower }}.</div>
+    {% endif %}
+  </div></div>
+  <div class="text-center mt-3"><a href="{% url 'booking_list' %}" class="small">Back to appointments</a></div>
+</div>
+{% endblock %}

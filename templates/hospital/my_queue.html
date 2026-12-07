@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load hospiflow %}
+{% block title %}My queue{% endblock %}
+{% block body_attrs %}data-autorefresh="45"{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="page-title">Welcome, {{ doctor }}</h1>
+  <p class="page-sub">{{ doctor.department }} · Room {{ doctor.room }} · {{ waiting|length }} patient{{ waiting|length|pluralize }} waiting{% if expected_count %} · {{ expected_count }} booked, not arrived yet{% endif %}</p>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card now-serving mb-3">
+      <div class="card-body p-4">
+        <div class="small text-uppercase opacity-75 mb-2">Now serving</div>
+        {% if current %}
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="token-big">{{ current.token }}</div>
+            <div>
+              <div class="fs-5 fw-semibold">{{ current.patient.full_name }}</div>
+              <div class="opacity-75 small">{{ current.patient.age_display }} · {{ current.patient.get_gender_display }}{% if current.patient.blood_group %} · {{ current.patient.blood_group }}{% endif %}</div>
+              <div class="opacity-75 small">{{ current.reason|default:"No reason given" }}</div>
+            </div>
+          </div>
+          {% if latest_vitals %}<div class="mb-3">{% include "partials/vitals_tiles.html" with v=latest_vitals %}</div>{% endif %}
+          {% if pending_labs or recent_labs %}
+          <div class="small mb-3">
+            {% for o in recent_labs %}<span class="badge bg-light text-dark me-1 mb-1">{{ o.test.name }}: {% if o.result_value is not None %}{{ o.result_value|floatformat:"-2" }}{% else %}{{ o.result_text|truncatechars:16 }}{% endif %}{% if o.flag == "HIGH" %} ↑{% elif o.flag == "LOW" %} ↓{% endif %}</span>{% endfor %}
+            {% for o in pending_labs %}<span class="badge bg-warning text-dark me-1 mb-1">{{ o.test.name }} pending</span>{% endfor %}
+          </div>
+          {% endif %}
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <a class="btn btn-sm btn-outline-light" href="{% url 'vitals_add' current.patient.pk %}?from=queue"><i class="bi bi-heart-pulse me-1"></i>Vitals</a>
+            <a class="btn btn-sm btn-outline-light" href="{% url 'lab_order' current.patient.pk %}?from=queue"><i class="bi bi-eyedropper me-1"></i>Order test</a>
+          </div>
+          <form method="post" action="{% url 'queue_complete' current.pk %}">
+            {% csrf_token %}
+            <label class="form-label small opacity-75" for="{{ notes_form.notes.id_for_label }}">Consultation notes</label>
+            {{ notes_form.notes }}
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              <button class="btn btn-light" type="submit"><i class="bi bi-check2-circle me-1"></i>Complete</button>
+              <a class="btn btn-outline-light" href="{% url 'patient_detail' current.patient.pk %}"><i class="bi bi-clock-history me-1"></i>History</a>
+            </div>
+          </form>
+        {% else %}
+          <div class="fs-5 mb-3">No patient in the room.</div>
+        {% endif %}
+      </div>
+    </div>
+    <form method="post" action="{% url 'queue_call_next' %}" class="d-grid">
+      {% csrf_token %}
+      <button class="btn btn-primary btn-lg" type="submit" {% if not waiting %}aria-disabled="true"{% endif %}>
+        <i class="bi bi-megaphone me-1"></i>{% if current %}Complete &amp; call next{% else %}Call next patient{% endif %}
+      </button>
+    </form>
+    <p class="small text-secondary mt-2">The token appears on the waiting-room display as soon as you call it.</p>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">Today's list</div>
+      <ul class="list-group list-group-flush">
+        {% for v in visits %}
+          <li class="list-group-item d-flex gap-3 align-items-center py-3">
+            <span class="token-badge">{{ v.token }}</span>
+            <div class="flex-grow-1 min-w-0">
+              <div class="fw-semibold text-truncate">{{ v.patient.full_name }}</div>
+              <div class="small text-secondary text-truncate">{{ v.reason|default:"–" }} · booked {{ v.created_at|time:"h:i A" }}</div>
+            </div>
+            <span class="badge badge-soft-{{ v.status|status_color }}">{{ v.get_status_display }}</span>
+            {% if v.status == "WAITING" %}
+              <form method="post" action="{% url 'queue_cancel' v.pk %}" data-confirm="Mark token {{ v.token }} as no-show?">
+                {% csrf_token %}<input type="hidden" name="next" value="{% url 'my_queue' %}">
+                <button class="btn btn-sm btn-light" type="submit" aria-label="Mark token {{ v.token }} as no-show"><i class="bi bi-x-lg"></i></button>
+              </form>
+            {% endif %}
+          </li>
+        {% empty %}
+          <li class="list-group-item empty-state"><i class="bi bi-cup-hot"></i>No patients booked yet today.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

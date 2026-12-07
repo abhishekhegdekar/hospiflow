@@ -1,0 +1,78 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f766e">
+  <script src="{% static 'js/theme.js' %}"></script>
+  <meta name="description" content="HospiFlow: hospital patient flow and operations system">
+  <title>Sign in · HospiFlow</title>
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<div class="login-wrap">
+  <section class="login-hero">
+    <div class="hf-brand text-white"><span class="hf-brand-mark bg-white text-success"><i class="bi bi-heart-pulse"></i></span>HospiFlow</div>
+    <div>
+      <h1 class="display-6 fw-bold mb-3">Shorter waits. Faster admissions. Bills ready at discharge.</h1>
+      <p class="mb-4 opacity-75">A hospital operations system for the front desk, doctors, lab, pharmacy and management.</p>
+      <div class="feature"><i class="bi bi-ticket-perforated"></i><div><strong>Live OPD token queue</strong><br><span class="opacity-75">Patients see their turn on the waiting-room screen.</span></div></div>
+      <div class="feature"><i class="bi bi-hospital"></i><div><strong>Real-time bed board</strong><br><span class="opacity-75">A bed can never be allocated twice.</span></div></div>
+      <div class="feature"><i class="bi bi-qr-code-scan"></i><div><strong>Book ahead, check in by QR</strong><br><span class="opacity-75">Time-slot booking with a QR slip that gives a token in seconds.</span></div></div>
+      <div class="feature"><i class="bi bi-capsule"></i><div><strong>Lab and pharmacy built in</strong><br><span class="opacity-75">Abnormal results flagged; medicines issued from the batch expiring first.</span></div></div>
+      <div class="feature"><i class="bi bi-receipt"></i><div><strong>Running bills</strong><br><span class="opacity-75">Charges build up during the stay, so discharge is instant.</span></div></div>
+      <div class="feature"><i class="bi bi-shield-lock"></i><div><strong>Privacy by design</strong><br><span class="opacity-75">Role-based access, masked phone numbers and a full audit trail.</span></div></div>
+    </div>
+    <div class="small opacity-75">Made by Abhishek Hegdekar</div>
+  </section>
+
+  <section class="login-panel">
+    <div class="login-card">
+      <div class="hf-brand d-lg-none mb-4 justify-content-center"><span class="hf-brand-mark"><i class="bi bi-heart-pulse"></i></span>HospiFlow</div>
+      <h2 class="h4 fw-bold mb-1">Staff sign in</h2>
+      <p class="text-secondary mb-4">Use your hospital account.</p>
+
+      {% include "partials/messages.html" %}
+      {% if form.errors %}
+        <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-octagon me-1"></i>Incorrect username or password.</div>
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="mb-3">
+          <label class="form-label" for="id_username">Username</label>
+          <input class="form-control form-control-lg" type="text" name="username" id="id_username" autocomplete="username" autocapitalize="none" required autofocus>
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="id_password">Password</label>
+          <input class="form-control form-control-lg" type="password" name="password" id="id_password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-primary btn-lg w-100" type="submit">Sign in</button>
+      </form>
+
+      {% if show_demo_logins %}
+      <div class="mt-4">
+        <div class="small text-secondary mb-2"><i class="bi bi-info-circle"></i> Demo accounts. All data is fictional. Tap one to sign in.</div>
+        <div class="row g-2">
+          <div class="col-4"><div class="demo-login border rounded-3 p-2 text-center small h-100" role="button" tabindex="0" data-demo-user="admin" data-demo-pass="{{ demo_password }}"><i class="bi bi-speedometer2 d-block fs-5 text-success"></i>Admin</div></div>
+          <div class="col-4"><div class="demo-login border rounded-3 p-2 text-center small h-100" role="button" tabindex="0" data-demo-user="reception" data-demo-pass="{{ demo_password }}"><i class="bi bi-person-badge d-block fs-5 text-success"></i>Reception</div></div>
+          <div class="col-4"><div class="demo-login border rounded-3 p-2 text-center small h-100" role="button" tabindex="0" data-demo-user="doctor" data-demo-pass="{{ demo_password }}"><i class="bi bi-clipboard2-pulse d-block fs-5 text-success"></i>Doctor</div></div>
+          <div class="col-6"><div class="demo-login border rounded-3 p-2 text-center small h-100" role="button" tabindex="0" data-demo-user="lab" data-demo-pass="{{ demo_password }}"><i class="bi bi-eyedropper d-block fs-5 text-success"></i>Lab</div></div>
+          <div class="col-6"><div class="demo-login border rounded-3 p-2 text-center small h-100" role="button" tabindex="0" data-demo-user="pharmacy" data-demo-pass="{{ demo_password }}"><i class="bi bi-capsule d-block fs-5 text-success"></i>Pharmacy</div></div>
+        </div>
+        <div class="small text-secondary mt-2">Password: <span class="mono">{{ demo_password }}</span></div>
+      </div>
+      {% endif %}
+
+      <p class="small text-secondary mt-4 mb-0 text-center d-lg-none">Made by <strong>Abhishek Hegdekar</strong></p>
+    </div>
+  </section>
+</div>
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

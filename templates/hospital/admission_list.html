@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load hospiflow %}
+{% block title %}Admissions{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">Admissions &amp; billing</h1>
+    <p class="page-sub">{{ page.paginator.count }} admission{{ page.paginator.count|pluralize }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if is_admin %}<a href="{% url 'admission_export' %}" class="btn btn-outline-primary"><i class="bi bi-download me-1"></i>Export CSV</a>{% endif %}
+    {% if is_admin or is_reception %}<a href="{% url 'admit' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New admission</a>{% endif %}
+  </div>
+</div>
+
+<ul class="nav nav-pills mb-3 gap-1">
+  <li class="nav-item"><a class="nav-link {% if not status %}active{% endif %}" href="?">All</a></li>
+  {% for value, label in statuses %}
+    <li class="nav-item"><a class="nav-link {% if status == value %}active{% endif %}" href="?status={{ value }}">{{ label }}</a></li>
+  {% endfor %}
+</ul>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover table-stack">
+      <thead><tr><th>Patient</th><th>Bed</th><th>Doctor</th><th>Admitted</th><th>Days</th><th>Status</th><th class="text-end">Bill</th></tr></thead>
+      <tbody>
+      {% for a in page %}
+        <tr data-href="{% url 'admission_detail' a.pk %}">
+          <td data-label="Patient"><div class="text-end text-md-start"><a href="{% url 'admission_detail' a.pk %}" class="fw-semibold text-decoration-none">{{ a.patient.full_name }}</a><div class="small text-secondary">{{ a.diagnosis }}</div></div></td>
+          <td data-label="Bed">{{ a.bed }}</td>
+          <td data-label="Doctor">{{ a.doctor }}</td>
+          <td data-label="Admitted">{{ a.admitted_at|date:"d M Y" }}</td>
+          <td data-label="Days">{{ a.days_stayed }}</td>
+          <td data-label="Status"><span class="badge badge-soft-{{ a.status|status_color }}">{{ a.get_status_display }}</span></td>
+          <td data-label="Bill" class="text-end fw-semibold">{{ a.bill_total|inr }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state"><i class="bi bi-inbox"></i>No admissions found.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Record vitals{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small">
+  <li class="breadcrumb-item"><a href="{% url 'patient_detail' patient.pk %}">{{ patient.uhid }}</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Record vitals</li>
+</ol></nav>
+<h1 class="page-title">Record vitals</h1>
+<p class="page-sub mb-4">{{ patient.full_name }} · {{ patient.age_display }} · {{ patient.get_gender_display }}</p>
+<div class="row"><div class="col-xl-7"><div class="card"><div class="card-body p-4">
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="row">
+      <div class="col-6">{% include "partials/field.html" with field=form.bp_systolic %}</div>
+      <div class="col-6">{% include "partials/field.html" with field=form.bp_diastolic %}</div>
+      <div class="col-6 col-md-4">{% include "partials/field.html" with field=form.pulse %}</div>
+      <div class="col-6 col-md-4">{% include "partials/field.html" with field=form.temperature %}</div>
+      <div class="col-6 col-md-4">{% include "partials/field.html" with field=form.spo2 %}</div>
+      <div class="col-6 col-md-4">{% include "partials/field.html" with field=form.weight %}</div>
+    </div>
+    <p class="small text-secondary">Out-of-range readings (for example BP 140+ or SpO₂ below 94%) are highlighted in red wherever vitals are shown.</p>
+    <div class="d-flex justify-content-end gap-2">
+      <a href="{% if request.GET.from == 'queue' %}{% url 'my_queue' %}{% else %}{% url 'patient_detail' patient.pk %}{% endif %}" class="btn btn-light">Cancel</a>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-heart-pulse me-1"></i>Save vitals</button>
+    </div>
+  </form>
+</div></div></div></div>
+{% endblock %}

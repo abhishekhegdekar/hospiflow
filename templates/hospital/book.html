@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Issue OPD token{% endblock %}
+{% block content %}
+<h1 class="page-title">Issue OPD token</h1>
+<p class="page-sub mb-4">The patient gets the next token number for the chosen doctor today.</p>
+<div class="row">
+  <div class="col-xl-7">
+    <div class="card"><div class="card-body p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.patient.id_for_label }}">Patient <span class="text-danger" aria-hidden="true">*</span></label>
+          <input type="search" class="form-control mb-2" placeholder="Type to filter by name or UHID" data-filter-for="{{ form.patient.id_for_label }}" aria-label="Filter patient list">
+          {{ form.patient }}
+          {% for e in form.patient.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          <div class="form-text">Not registered yet? <a href="{% url 'patient_create' %}">Register the patient first</a>.</div>
+        </div>
+        {% include "partials/field.html" with field=form.doctor %}
+        {% include "partials/field.html" with field=form.reason %}
+        <div class="d-flex justify-content-end gap-2">
+          <a href="{% url 'opd_queue' %}" class="btn btn-light">Cancel</a>
+          <button class="btn btn-primary" type="submit"><i class="bi bi-ticket-perforated me-1"></i>Issue token</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

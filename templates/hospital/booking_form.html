@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Book a slot{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small">
+  <li class="breadcrumb-item"><a href="{% url 'booking_list' %}">Appointments</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Book a slot</li>
+</ol></nav>
+<h1 class="page-title">Book an appointment</h1>
+<p class="page-sub mb-4">Pick a doctor and day to see the free time slots.</p>
+<div class="row"><div class="col-xl-7"><div class="card"><div class="card-body p-4">
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <form method="post" novalidate data-slots-url="{% url 'slot_options' %}" id="booking-form">
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label" for="{{ form.patient.id_for_label }}">Patient <span class="text-danger" aria-hidden="true">*</span></label>
+      <input type="search" class="form-control mb-2" placeholder="Type to filter by name or UHID" data-filter-for="{{ form.patient.id_for_label }}" aria-label="Filter patient list">
+      {{ form.patient }}
+      {% for e in form.patient.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="row">
+      <div class="col-md-7">{% include "partials/field.html" with field=form.doctor %}</div>
+      <div class="col-md-5">
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.date.id_for_label }}">Date <span class="text-danger" aria-hidden="true">*</span></label>
+          <input type="date" name="date" id="{{ form.date.id_for_label }}" class="form-control{% if form.date.errors %} is-invalid{% endif %}" min="{{ form.date.field.widget.attrs.min }}" max="{{ max_date }}" value="{{ form.date.value|stringformat:'s'|default:'' }}" required>
+          {% for e in form.date.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+        </div>
+      </div>
+    </div>
+    {% include "partials/field.html" with field=form.slot %}
+    <div class="form-text mb-3" id="slot-status" aria-live="polite"></div>
+    {% include "partials/field.html" with field=form.reason %}
+    <div class="d-flex justify-content-end gap-2">
+      <a href="{% url 'booking_list' %}" class="btn btn-light">Cancel</a>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-calendar-check me-1"></i>Confirm booking</button>
+    </div>
+  </form>
+</div></div></div></div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/booking.js' %}"></script>{% endblock %}

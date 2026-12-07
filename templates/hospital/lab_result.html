@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Enter result{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small">
+  <li class="breadcrumb-item"><a href="{% url 'lab_worklist' %}">Lab worklist</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Enter result</li>
+</ol></nav>
+<h1 class="page-title">{{ order.test.name }}</h1>
+<p class="page-sub mb-4">{{ order.patient.full_name }} · <span class="mono">{{ order.patient.uhid }}</span> · ordered by {{ order.ordered_by }} {{ order.ordered_at|timesince }} ago</p>
+<div class="row g-3">
+  <div class="col-xl-7"><div class="card"><div class="card-body p-4">
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+      <div class="d-flex justify-content-end gap-2">
+        <a href="{% url 'lab_worklist' %}" class="btn btn-light">Cancel</a>
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle me-1"></i>Save result</button>
+      </div>
+    </form>
+  </div></div></div>
+  <div class="col-xl-5"><div class="card"><div class="card-body small">
+    <h2 class="h6">Reference</h2>
+    <dl class="mb-0">
+      <dt class="fw-normal text-secondary">Normal range</dt><dd>{{ order.test.reference_range }}</dd>
+      <dt class="fw-normal text-secondary">Sample</dt><dd>{{ order.test.sample }}</dd>
+      <dt class="fw-normal text-secondary">Priority</dt><dd>{{ order.get_priority_display }}</dd>
+      <dt class="fw-normal text-secondary">Clinical notes</dt><dd class="mb-0">{{ order.clinical_notes|default:"–" }}</dd>
+    </dl>
+    <p class="text-secondary mt-3 mb-0">Values outside the normal range are flagged High or Low automatically on the report.</p>
+  </div></div></div>
+</div>
+{% endblock %}

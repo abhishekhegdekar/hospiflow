@@ -1,0 +1,12 @@
+{% if messages %}
+  <div class="mb-3" role="status" aria-live="polite">
+    {% for m in messages %}
+      <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %} alert-dismissible fade show d-flex gap-2 align-items-start"
+           {% if m.tags == 'success' %}data-autoclose{% endif %}>
+        <i class="bi {% if m.tags == 'success' %}bi-check-circle{% elif m.tags == 'error' %}bi-exclamation-octagon{% elif m.tags == 'warning' %}bi-exclamation-triangle{% else %}bi-info-circle{% endif %} mt-1"></i>
+        <div>{{ m }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

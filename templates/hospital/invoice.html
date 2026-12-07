@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load hospiflow %}
+{% block title %}Bill · {{ a.patient.full_name }}{% endblock %}
+{% block content %}
+<div class="invoice">
+  <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <a href="{% url 'admission_detail' a.pk %}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Back</a>
+    <button class="btn btn-primary" type="button" data-print><i class="bi bi-printer me-1"></i>Print / Save as PDF</button>
+  </div>
+  <div class="card"><div class="card-body p-4 p-md-5">
+    <div class="d-flex flex-column flex-sm-row justify-content-between gap-3 border-bottom pb-4 mb-4">
+      <div>
+        <div class="hf-brand mb-2"><span class="hf-brand-mark"><i class="bi bi-heart-pulse"></i></span>HospiFlow Hospital</div>
+        <div class="small text-secondary">Sector 10, Navi Mumbai · Demo hospital</div>
+      </div>
+      <div class="text-sm-end">
+        <div class="h4 fw-bold mb-1">{% if a.status == "ADMITTED" %}Interim bill{% else %}Final bill{% endif %}</div>
+        <div class="small text-secondary">Bill no. <span class="mono">IP-{{ a.pk|stringformat:"05d" }}</span></div>
+        <div class="small text-secondary">Generated {{ generated|date:"d M Y, h:i A" }}</div>
+      </div>
+    </div>
+    <div class="row mb-4 small">
+      <div class="col-sm-6 mb-3">
+        <div class="text-secondary">Patient</div>
+        <div class="fw-semibold">{{ a.patient.full_name }}</div>
+        <div>UHID <span class="mono">{{ a.patient.uhid }}</span> · {{ a.patient.age_display }} · {{ a.patient.get_gender_display }}</div>
+      </div>
+      <div class="col-sm-6 mb-3 text-sm-end">
+        <div class="text-secondary">Admission</div>
+        <div>{{ a.admitted_at|date:"d M Y" }} to {{ a.discharged_at|date:"d M Y"|default:"present" }}</div>
+        <div>{{ a.bed }} · {{ a.doctor }}</div>
+        <div>{{ a.diagnosis }}</div>
+      </div>
+    </div>
+    <table class="table">
+      <thead><tr><th>Description</th><th class="text-end">Amount</th></tr></thead>
+      <tbody>
+        <tr><td>Room rent ({{ a.bed.ward.name }}, {{ a.room_rate|inr }} × {{ a.days_stayed }} day{{ a.days_stayed|pluralize }})</td><td class="text-end">{{ a.room_charges|inr }}</td></tr>
+        {% for c in charges %}<tr><td>{{ c.get_category_display }}: {{ c.description }}</td><td class="text-end">{{ c.amount|inr }}</td></tr>{% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><th class="text-end">Total</th><th class="text-end fs-5">{{ a.bill_total|inr }}</th></tr>
+        {% for p in payments %}<tr><td class="text-end small text-secondary">Paid by {{ p.get_method_display }} on {{ p.created_at|date:"d M" }}{% if p.reference %} ({{ p.reference }}){% endif %}</td><td class="text-end small">−{{ p.amount|inr }}</td></tr>{% endfor %}
+        <tr><th class="text-end">Balance due</th><th class="text-end fs-5 {% if a.balance_due %}text-danger{% endif %}">{{ a.balance_due|inr }}</th></tr>
+      </tfoot>
+    </table>
+    <p class="small text-secondary mt-4 mb-0">This is a computer-generated bill from a demo system. All data is fictional.</p>
+  </div></div>
+</div>
+{% endblock %}

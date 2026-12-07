@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load hospiflow %}
+{% block title %}Bookings{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+  <div>
+    <h1 class="page-title">Appointments</h1>
+    <p class="page-sub">Pre-booked time slots. Patients check in on arrival by QR code or booking code.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <form method="get" action="{% url 'booking_lookup' %}" class="d-flex gap-2" role="search">
+      <input type="search" name="code" class="form-control text-uppercase" placeholder="Booking code" aria-label="Booking code" maxlength="10" autocomplete="off">
+      <button class="btn btn-light text-nowrap" type="submit"><i class="bi bi-qr-code-scan me-1"></i>Check in</button>
+    </form>
+    <a href="{% url 'booking_create' %}" class="btn btn-primary text-nowrap"><i class="bi bi-calendar-plus me-1"></i>Book slot</a>
+  </div>
+</div>
+
+<div class="day-strip mb-3" role="tablist" aria-label="Choose a day">
+  {% for d, count in strip %}
+    <a href="?date={{ d.isoformat }}" class="day-pill {% if d == day %}active{% endif %}" {% if d == day %}aria-current="date"{% endif %}>
+      <span class="small">{% if d == today %}Today{% else %}{{ d|date:"D" }}{% endif %}</span>
+      <span class="fw-bold">{{ d|date:"j M" }}</span>
+      <span class="small">{{ count }} booked</span>
+    </a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <a href="?date={{ prev.isoformat }}" class="btn btn-sm btn-light" aria-label="Previous day"><i class="bi bi-chevron-left"></i></a>
+    <span>{{ day|date:"l, j F Y" }}</span>
+    <a href="?date={{ next.isoformat }}" class="btn btn-sm btn-light" aria-label="Next day"><i class="bi bi-chevron-right"></i></a>
+  </div>
+  <div class="table-responsive"><table class="table table-hover table-stack">
+    <thead><tr><th>Time</th><th>Patient</th><th>Doctor</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for b in bookings %}
+      <tr>
+        <td data-label="Time" class="fw-semibold">{{ b.slot_time|time:"h:i A" }}</td>
+        <td data-label="Patient"><div class="text-end text-md-start"><a href="{% url 'patient_detail' b.patient.pk %}" class="fw-semibold text-decoration-none">{{ b.patient.full_name }}</a><div class="small text-secondary mono">{{ b.booking_code }}</div></div></td>
+        <td data-label="Doctor">{{ b.doctor }}</td>
+        <td data-label="Reason">{{ b.reason|default:"–" }}</td>
+        <td data-label="Status">{% if b.is_no_show %}<span class="badge badge-soft-danger">No-show</span>{% elif b.status == "BOOKED" %}<span class="badge badge-soft-primary">Booked</span>{% else %}<span class="badge badge-soft-{{ b.status|status_color }}">{{ b.get_status_display }}{% if b.token %} · #{{ b.token }}{% endif %}</span>{% endif %}</td>
+        <td class="td-actions text-end text-nowrap">
+          {% if b.status == "BOOKED" and b.date == today %}
+            <a href="{% url 'booking_checkin' b.booking_code %}" class="btn btn-sm btn-primary">Check in</a>
+          {% endif %}
+          {% if b.status == "BOOKED" and not b.is_no_show %}
+            <a href="{% url 'booking_detail' b.pk %}" class="btn btn-sm btn-light" aria-label="Booking slip"><i class="bi bi-qr-code"></i></a>
+            <form method="post" action="{% url 'booking_cancel' b.pk %}" class="d-inline" data-confirm="Cancel {{ b.patient.full_name }}'s booking at {{ b.slot_time|time:'h:i A' }}?">{% csrf_token %}
+              <button class="btn btn-sm btn-light" type="submit" aria-label="Cancel booking"><i class="bi bi-x-lg"></i></button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="empty-state"><i class="bi bi-calendar"></i>No bookings for this day.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

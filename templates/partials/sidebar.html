@@ -1,0 +1,58 @@
+{% with url=request.resolver_match.url_name %}
+<aside class="hf-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Main navigation">
+  <div class="offcanvas-header d-lg-none">
+    <span class="hf-brand"><span class="hf-brand-mark"><i class="bi bi-heart-pulse"></i></span>HospiFlow</span>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close menu"></button>
+  </div>
+  <div class="d-flex flex-column h-100 w-100 p-3">
+    <a href="{% url 'home' %}" class="hf-brand d-none d-lg-flex mb-3 px-2">
+      <span class="hf-brand-mark"><i class="bi bi-heart-pulse"></i></span>HospiFlow
+    </a>
+    <nav class="hf-nav nav flex-column">
+      {% if is_admin %}
+        <a class="nav-link {% if url == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><i class="bi bi-grid-1x2"></i>Dashboard</a>
+      {% endif %}
+
+      {% if not is_lab and not is_pharmacy %}
+      <div class="nav-section">Outpatients</div>
+      {% if is_doctor %}
+        <a class="nav-link {% if url == 'my_queue' %}active{% endif %}" href="{% url 'my_queue' %}"><i class="bi bi-person-video2"></i>My queue</a>
+      {% endif %}
+      {% if is_admin or is_reception %}
+        <a class="nav-link {% if url == 'opd_queue' %}active{% endif %}" href="{% url 'opd_queue' %}"><i class="bi bi-people"></i>OPD queue</a>
+        <a class="nav-link {% if url == 'opd_book' %}active{% endif %}" href="{% url 'opd_book' %}"><i class="bi bi-ticket-perforated"></i>Issue token</a>
+        <a class="nav-link {% if url == 'booking_list' or url == 'booking_create' or url == 'booking_detail' or url == 'booking_checkin' %}active{% endif %}" href="{% url 'booking_list' %}"><i class="bi bi-calendar-week"></i>Appointments</a>
+      {% endif %}
+      <a class="nav-link" href="{% url 'display_board' %}" target="_blank" rel="noopener"><i class="bi bi-tv"></i>Waiting-room display <i class="bi bi-box-arrow-up-right small ms-auto"></i></a>
+
+      <div class="nav-section">Patients</div>
+      <a class="nav-link {% if url == 'patient_list' or url == 'patient_detail' or url == 'patient_edit' %}active{% endif %}" href="{% url 'patient_list' %}"><i class="bi bi-person-vcard"></i>Patient records</a>
+      {% if is_admin or is_reception %}
+        <a class="nav-link {% if url == 'patient_create' %}active{% endif %}" href="{% url 'patient_create' %}"><i class="bi bi-person-plus"></i>Register patient</a>
+      {% endif %}
+
+      {% endif %}
+
+      {% if not is_lab %}
+      <div class="nav-section">Inpatients</div>
+      {% if not is_pharmacy %}<a class="nav-link {% if url == 'bed_board' %}active{% endif %}" href="{% url 'bed_board' %}"><i class="bi bi-hospital"></i>Bed board</a>{% endif %}
+      <a class="nav-link {% if url == 'admission_list' or url == 'admission_detail' or url == 'invoice' or url == 'admit' %}active{% endif %}" href="{% url 'admission_list' %}"><i class="bi bi-receipt"></i>Admissions &amp; billing</a>
+      {% endif %}
+
+      {% if is_admin or is_lab or is_pharmacy %}
+        <div class="nav-section">Clinical services</div>
+        {% if is_admin or is_lab %}<a class="nav-link {% if url == 'lab_worklist' or url == 'lab_result' %}active{% endif %}" href="{% url 'lab_worklist' %}"><i class="bi bi-eyedropper"></i>Laboratory</a>{% endif %}
+        {% if is_admin or is_pharmacy %}<a class="nav-link {% if url == 'pharmacy' or url == 'medicine_detail' or url == 'stock_receive' or url == 'medicine_create' %}active{% endif %}" href="{% url 'pharmacy' %}"><i class="bi bi-capsule"></i>Pharmacy</a>{% endif %}
+      {% endif %}
+
+      {% if is_admin %}
+        <div class="nav-section">Governance</div>
+        <a class="nav-link {% if url == 'audit_log' %}active{% endif %}" href="{% url 'audit_log' %}"><i class="bi bi-journal-check"></i>Audit log</a>
+      {% endif %}
+    </nav>
+    <div class="mt-auto pt-3 small text-secondary px-2">
+      <i class="bi bi-shield-check text-success"></i> Session ends after 30 min idle
+    </div>
+  </div>
+</aside>
+{% endwith %}

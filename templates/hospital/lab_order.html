@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Order lab test{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small">
+  <li class="breadcrumb-item"><a href="{% url 'patient_detail' patient.pk %}">{{ patient.uhid }}</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Order lab test</li>
+</ol></nav>
+<h1 class="page-title">Order a lab test</h1>
+<p class="page-sub mb-4">{{ patient.full_name }} · {{ patient.age_display }} · {{ patient.get_gender_display }}</p>
+<div class="row"><div class="col-xl-7"><div class="card"><div class="card-body p-4">
+  {% if admission %}<div class="alert alert-info small"><i class="bi bi-receipt me-1"></i>The patient is admitted ({{ admission.bed }}), so the test price is added to their running bill.</div>{% endif %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+    <div class="d-flex justify-content-end gap-2">
+      <a href="{% if request.GET.from == 'queue' %}{% url 'my_queue' %}{% else %}{% url 'patient_detail' patient.pk %}{% endif %}" class="btn btn-light">Cancel</a>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-eyedropper me-1"></i>Order test</button>
+    </div>
+  </form>
+</div></div></div></div>
+{% endblock %}

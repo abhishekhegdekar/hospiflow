@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load hospiflow %}
+{% block title %}OPD queue{% endblock %}
+{% block body_attrs %}data-autorefresh="30"{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">OPD queue</h1>
+    <p class="page-sub">{{ today|date:"l, j F" }} · refreshes every 30 seconds</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'display_board' %}" target="_blank" rel="noopener" class="btn btn-light"><i class="bi bi-tv me-1"></i>Display</a>
+    <a href="{% url 'opd_export' %}" class="btn btn-outline-primary"><i class="bi bi-download me-1"></i>Export today</a>
+    <a href="{% url 'opd_book' %}" class="btn btn-primary"><i class="bi bi-ticket-perforated me-1"></i>Issue token</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for s in summary %}
+  <div class="col-sm-6 col-xl-4">
+    <a href="?doctor={{ s.doctor.id }}" class="card h-100 text-decoration-none text-body {% if selected == s.doctor.id|stringformat:'s' %}border-primary{% endif %}">
+      <div class="card-body d-flex gap-3 align-items-center">
+        <div class="token-badge" title="Now serving">{% if s.current %}{{ s.current.token }}{% else %}–{% endif %}</div>
+        <div class="flex-grow-1 min-w-0">
+          <div class="fw-semibold text-truncate">{{ s.doctor }}</div>
+          <div class="small text-secondary">{{ s.doctor.department }} · Room {{ s.doctor.room }}</div>
+        </div>
+        <div class="text-end small">
+          <div><span class="badge badge-soft-warning">{{ s.waiting }} waiting</span></div>
+          <div class="text-secondary mt-1">{{ s.done }} done</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+{% if expected %}
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center"><span>Booked for today, not arrived yet <span class="badge badge-soft-primary ms-1">{{ expected|length }}</span></span><a href="{% url 'booking_list' %}" class="small fw-normal">All appointments</a></div>
+  <ul class="list-group list-group-flush">
+    {% for b in expected %}
+      <li class="list-group-item d-flex gap-3 align-items-center">
+        <span class="fw-semibold text-nowrap">{{ b.slot_time|time:"h:i A" }}</span>
+        <div class="flex-grow-1 min-w-0"><div class="text-truncate">{{ b.patient.full_name }}</div><div class="small text-secondary text-truncate">{{ b.doctor }} · <span class="mono">{{ b.booking_code }}</span></div></div>
+        <a href="{% url 'booking_checkin' b.booking_code %}" class="btn btn-sm btn-primary text-nowrap">Check in</a>
+      </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+    <ul class="nav nav-pills nav-sm gap-1" aria-label="Filter visits">
+      <li class="nav-item"><a class="nav-link py-1 px-3 {% if show != 'all' %}active{% endif %}" href="?{% if selected %}doctor={{ selected }}&{% endif %}show=active">Waiting &amp; in room <span class="badge text-bg-light ms-1">{{ active_count }}</span></a></li>
+      <li class="nav-item"><a class="nav-link py-1 px-3 {% if show == 'all' %}active{% endif %}" href="?{% if selected %}doctor={{ selected }}&{% endif %}show=all">All today <span class="badge text-bg-light ms-1">{{ total_count }}</span></a></li>
+    </ul>
+    {% if selected %}<a href="{% url 'opd_queue' %}" class="small fw-normal">Show all doctors</a>{% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover table-stack">
+      <thead><tr><th>Token</th><th>Patient</th><th>Doctor</th><th>Reason</th><th>Booked</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for v in visits %}
+        <tr>
+          <td data-label="Token"><span class="token-badge">{{ v.token }}</span></td>
+          <td data-label="Patient"><div class="text-end text-md-start"><a href="{% url 'patient_detail' v.patient.pk %}" class="fw-semibold text-decoration-none">{{ v.patient.full_name }}</a><div class="small text-secondary mono">{{ v.patient.uhid }}</div></div></td>
+          <td data-label="Doctor">{{ v.doctor }}</td>
+          <td data-label="Reason">{{ v.reason|default:"–" }}</td>
+          <td data-label="Booked">{{ v.created_at|time:"h:i A" }}</td>
+          <td data-label="Status"><span class="badge badge-soft-{{ v.status|status_color }}">{{ v.get_status_display }}</span></td>
+          <td class="td-actions text-end">
+            {% if v.status == "WAITING" %}
+            <form method="post" action="{% url 'queue_cancel' v.pk %}" data-confirm="Mark token {{ v.token }} as cancelled / no-show?">
+              {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="btn btn-sm btn-light" type="submit"><i class="bi bi-x-circle me-1"></i>No-show</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state"><i class="bi bi-cup-hot"></i>{% if show != 'all' and total_count %}Nobody is waiting right now.{% else %}No OPD visits yet today.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

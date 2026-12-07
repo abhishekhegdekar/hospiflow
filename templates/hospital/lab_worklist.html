@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load hospiflow %}
+{% block title %}Lab worklist{% endblock %}
+{% block body_attrs %}data-autorefresh="60"{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">Lab worklist</h1>
+    <p class="page-sub">{{ pending|length }} test{{ pending|length|pluralize }} waiting for results · urgent first</p>
+  </div>
+  <a href="{% url 'lab_export' %}" class="btn btn-outline-primary"><i class="bi bi-download me-1"></i>Export CSV</a>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Pending</div>
+  <div class="table-responsive"><table class="table table-hover table-stack">
+    <thead><tr><th>Ordered</th><th>Patient</th><th>Test</th><th>Doctor</th><th>Priority</th><th></th></tr></thead>
+    <tbody>
+    {% for o in pending %}
+      <tr>
+        <td data-label="Ordered">{{ o.ordered_at|date:"d M, h:i A" }}</td>
+        <td data-label="Patient"><div class="text-end text-md-start"><span class="fw-semibold">{{ o.patient.full_name }}</span><div class="small text-secondary mono">{{ o.patient.uhid }} · {{ o.patient.age_display }} · {{ o.patient.get_gender_display }}</div></div></td>
+        <td data-label="Test"><div class="text-end text-md-start">{{ o.test.name }}<div class="small text-secondary">{{ o.test.sample }}{% if o.clinical_notes %} · {{ o.clinical_notes }}{% endif %}</div></div></td>
+        <td data-label="Doctor">{{ o.ordered_by }}</td>
+        <td data-label="Priority">{% if o.priority == "URGENT" %}<span class="badge badge-soft-danger">Urgent</span>{% else %}<span class="badge badge-soft-secondary">Routine</span>{% endif %}</td>
+        <td class="td-actions text-end"><a href="{% url 'lab_result' o.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-pencil-square me-1"></i>Enter result</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="empty-state"><i class="bi bi-check2-all"></i>All caught up. No pending tests.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+    <span>Completed</span>
+    <form method="get" class="d-flex gap-2" role="search"><input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Patient name or UHID" aria-label="Search results"><button class="btn btn-sm btn-light" type="submit">Search</button></form>
+  </div>
+  <div class="table-responsive"><table class="table table-hover table-stack">
+    <thead><tr><th>Reported</th><th>Patient</th><th>Test</th><th>Result</th><th>Flag</th><th></th></tr></thead>
+    <tbody>
+    {% for o in page %}
+      <tr>
+        <td data-label="Reported">{{ o.resulted_at|date:"d M, h:i A" }}</td>
+        <td data-label="Patient">{{ o.patient.full_name }}</td>
+        <td data-label="Test">{{ o.test.name }}</td>
+        <td data-label="Result">{% if o.result_value is not None %}{{ o.result_value|floatformat:"-2" }} {{ o.test.unit }}{% else %}{{ o.result_text }}{% endif %}</td>
+        <td data-label="Flag">{% include "partials/lab_flag.html" %}</td>
+        <td class="td-actions text-end"><a href="{% url 'lab_report' o.pk %}" class="btn btn-sm btn-light"><i class="bi bi-file-earmark-medical me-1"></i>Report</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="empty-state">No completed tests{% if q %} for "{{ q }}"{% endif %}.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

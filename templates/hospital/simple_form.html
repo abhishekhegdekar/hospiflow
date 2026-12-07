@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small">
+  <li class="breadcrumb-item"><a href="{% url back %}">Back</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
+</ol></nav>
+<h1 class="page-title mb-4">{{ title }}</h1>
+<div class="row"><div class="col-xl-7">
+  <div class="card"><div class="card-body p-4">
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+      {% if help %}<p class="small text-secondary">{{ help }}</p>{% endif %}
+      <div class="d-flex justify-content-end gap-2">
+        <a href="{% url back %}" class="btn btn-light">Cancel</a>
+        <button class="btn btn-primary" type="submit">{{ submit }}</button>
+      </div>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

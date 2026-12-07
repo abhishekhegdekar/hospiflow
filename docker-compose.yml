@@ -1,0 +1,23 @@
+# Run HospiFlow with PostgreSQL locally:  docker compose up --build
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: hospiflow
+      POSTGRES_USER: hospiflow
+      POSTGRES_PASSWORD: hospiflow
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://hospiflow:hospiflow@db:5432/hospiflow
+      SECRET_KEY: local-docker-secret
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      SECURE_SSL_REDIRECT: "0"
+    depends_on:
+      - db
+volumes:
+  pgdata:

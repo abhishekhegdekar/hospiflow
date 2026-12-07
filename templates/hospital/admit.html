@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Admit patient{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small">
+  <li class="breadcrumb-item"><a href="{% url 'bed_board' %}">Bed board</a></li>
+  <li class="breadcrumb-item active" aria-current="page">New admission</li>
+</ol></nav>
+<h1 class="page-title mb-4">Admit a patient</h1>
+<div class="row">
+  <div class="col-xl-7">
+    <div class="card"><div class="card-body p-4">
+      {% if not form.fields.bed.queryset.exists %}
+        <div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-1"></i>No beds are free right now. Mark a cleaned bed as ready on the bed board.</div>
+      {% endif %}
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.patient.id_for_label }}">Patient <span class="text-danger" aria-hidden="true">*</span></label>
+          <input type="search" class="form-control mb-2" placeholder="Type to filter by name or UHID" data-filter-for="{{ form.patient.id_for_label }}" aria-label="Filter patient list">
+          {{ form.patient }}
+          {% for e in form.patient.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+        </div>
+        {% include "partials/field.html" with field=form.bed %}
+        {% include "partials/field.html" with field=form.doctor %}
+        {% include "partials/field.html" with field=form.diagnosis %}
+        <div class="d-flex justify-content-end gap-2">
+          <a href="{% url 'bed_board' %}" class="btn btn-light">Cancel</a>
+          <button class="btn btn-primary" type="submit"><i class="bi bi-hospital me-1"></i>Admit</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+  <div class="col-xl-5 mt-3 mt-xl-0">
+    <div class="card"><div class="card-body small text-secondary">
+      <h2 class="h6 text-body">How allocation works</h2>
+      <p class="mb-2">Only free beds are listed. When you press Admit, HospiFlow locks the bed in the database and checks it again, so two people can never allocate the same bed at the same moment.</p>
+      <p class="mb-0">Room rent is fixed at the ward's rate on the day of admission and added to the bill automatically.</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

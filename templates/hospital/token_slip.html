@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Token {{ appt.token }}{% endblock %}
+{% block content %}
+<div class="token-slip mx-auto">
+  <div class="d-flex justify-content-between align-items-center mb-3 no-print gap-2 flex-wrap">
+    <a href="{% url 'opd_queue' %}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Queue</a>
+    <div class="d-flex gap-2">
+      <a href="{% url 'opd_book' %}" class="btn btn-soft"><i class="bi bi-plus-lg me-1"></i>Next patient</a>
+      <button class="btn btn-primary" type="button" data-print autofocus><i class="bi bi-printer me-1"></i>Print slip</button>
+    </div>
+  </div>
+  <div class="card text-center"><div class="card-body p-4">
+    <div class="hf-brand justify-content-center mb-3"><span class="hf-brand-mark"><i class="bi bi-heart-pulse"></i></span>HospiFlow Hospital</div>
+    <div class="small text-secondary text-uppercase">OPD token</div>
+    <div class="token-number">{{ appt.token }}</div>
+    <div class="fs-5 fw-semibold">{{ appt.doctor }}</div>
+    <div class="text-secondary mb-3">{{ appt.doctor.department }} · Room {{ appt.doctor.room }}</div>
+    <div class="d-flex justify-content-center gap-4 small mb-3">
+      <div><div class="text-secondary">Patients ahead</div><div class="fw-bold fs-5">{{ ahead }}</div></div>
+      <div><div class="text-secondary">Issued</div><div class="fw-bold fs-5">{{ appt.created_at|time:"h:i A" }}</div></div>
+    </div>
+    <div class="small border-top pt-3">{{ appt.patient.full_name }} · <span class="mono">{{ appt.patient.uhid }}</span> · {{ appt.date|date:"d M Y" }}</div>
+    <div class="small text-secondary mt-2">Please watch the screen in the waiting area for your token number.</div>
+  </div></div>
+</div>
+{% endblock %}

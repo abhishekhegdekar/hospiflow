@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Lab report · {{ o.patient.full_name }}{% endblock %}
+{% block content %}
+<div class="invoice">
+  <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <a href="{% url 'patient_detail' o.patient.pk %}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Patient</a>
+    <button class="btn btn-primary" type="button" data-print><i class="bi bi-printer me-1"></i>Print / Save as PDF</button>
+  </div>
+  <div class="card"><div class="card-body p-4 p-md-5">
+    <div class="d-flex flex-column flex-sm-row justify-content-between gap-3 border-bottom pb-4 mb-4">
+      <div><div class="hf-brand mb-2"><span class="hf-brand-mark"><i class="bi bi-heart-pulse"></i></span>HospiFlow Hospital</div><div class="small text-secondary">Department of Laboratory Medicine</div></div>
+      <div class="text-sm-end"><div class="h4 fw-bold mb-1">Lab report</div><div class="small text-secondary">Report no. <span class="mono">LAB-{{ o.pk|stringformat:"06d" }}</span></div></div>
+    </div>
+    <div class="row small mb-4">
+      <div class="col-sm-6 mb-2"><div class="text-secondary">Patient</div><div class="fw-semibold">{{ o.patient.full_name }}</div><div>UHID <span class="mono">{{ o.patient.uhid }}</span> · {{ o.patient.age_display }} · {{ o.patient.get_gender_display }}</div></div>
+      <div class="col-sm-6 mb-2 text-sm-end"><div class="text-secondary">Referred by</div><div>{{ o.ordered_by }}</div><div>Collected {{ o.ordered_at|date:"d M Y, h:i A" }}</div><div>Reported {{ o.resulted_at|date:"d M Y, h:i A" }}</div></div>
+    </div>
+    <table class="table">
+      <thead><tr><th>Test</th><th>Result</th><th>Normal range</th><th>Flag</th></tr></thead>
+      <tbody><tr>
+        <td class="fw-semibold">{{ o.test.name }}<div class="small text-secondary fw-normal">{{ o.test.sample }}</div></td>
+        <td class="fw-bold {% if o.flag == 'HIGH' or o.flag == 'LOW' %}text-danger{% endif %}">{% if o.result_value is not None %}{{ o.result_value|floatformat:"-2" }} {{ o.test.unit }}{% else %}{{ o.result_text }}{% endif %}</td>
+        <td>{{ o.test.reference_range }}</td>
+        <td>{% include "partials/lab_flag.html" %}</td>
+      </tr></tbody>
+    </table>
+    {% if o.remarks %}<p class="small"><strong>Remarks:</strong> {{ o.remarks }}</p>{% endif %}
+    <div class="d-flex justify-content-between small text-secondary mt-5"><span>Reported by {{ o.resulted_by.get_full_name|default:o.resulted_by.username|default:"Lab" }}</span><span>Generated {{ generated|date:"d M Y, h:i A" }}</span></div>
+    <p class="small text-secondary mt-3 mb-0">Demo system: all data is fictional.</p>
+  </div></div>
+</div>
+{% endblock %}

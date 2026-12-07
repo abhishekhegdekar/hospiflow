@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{% if patient %}Edit patient{% else %}Register patient{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small">
+  <li class="breadcrumb-item"><a href="{% url 'patient_list' %}">Patients</a></li>
+  {% if patient %}<li class="breadcrumb-item"><a href="{% url 'patient_detail' patient.pk %}">{{ patient.uhid }}</a></li>{% endif %}
+  <li class="breadcrumb-item active" aria-current="page">{% if patient %}Edit{% else %}Register{% endif %}</li>
+</ol></nav>
+<h1 class="page-title mb-4">{% if patient %}Edit {{ patient.full_name }}{% else %}Register a new patient{% endif %}</h1>
+
+<div class="row">
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-body p-4">
+        {% if duplicate %}
+          <div class="alert alert-warning d-flex flex-column flex-sm-row gap-2 justify-content-between align-items-sm-center">
+            <span><i class="bi bi-exclamation-triangle me-1"></i>Possible duplicate: <strong>{{ duplicate.full_name }}</strong> ({{ duplicate.uhid }})</span>
+            <a class="btn btn-sm btn-warning" href="{% url 'patient_detail' duplicate.pk %}">Open existing record</a>
+          </div>
+        {% endif %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if duplicate %}<input type="hidden" name="confirm_duplicate" value="1">{% endif %}
+          <div class="row">
+            <div class="col-md-8">{% include "partials/field.html" with field=form.full_name %}</div>
+            <div class="col-md-4">{% include "partials/field.html" with field=form.date_of_birth %}</div>
+            <div class="col-6 col-md-4">{% include "partials/field.html" with field=form.gender %}</div>
+            <div class="col-6 col-md-4">{% include "partials/field.html" with field=form.blood_group %}</div>
+            <div class="col-md-4">{% include "partials/field.html" with field=form.phone %}</div>
+            <div class="col-md-12">{% include "partials/field.html" with field=form.emergency_contact %}</div>
+            <div class="col-12">{% include "partials/field.html" with field=form.address %}</div>
+          </div>
+          <div class="d-flex gap-2 justify-content-end">
+            <a href="{% if patient %}{% url 'patient_detail' patient.pk %}{% else %}{% url 'patient_list' %}{% endif %}" class="btn btn-light">Cancel</a>
+            <button type="submit" class="btn btn-primary">{% if duplicate %}Create anyway{% elif patient %}Save changes{% else %}Register patient{% endif %}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4 mt-3 mt-xl-0">
+    <div class="card"><div class="card-body small text-secondary">
+      <h2 class="h6 text-body">Good to know</h2>
+      <ul class="ps-3 mb-0">
+        <li>A unique UHID (for example HF000123) is created automatically.</li>
+        <li>HospiFlow warns you if the same name and phone are already registered.</li>
+        <li>Phone numbers must be valid 10-digit Indian mobile numbers.</li>
+        <li>Every change is recorded in the audit log.</li>
+      </ul>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

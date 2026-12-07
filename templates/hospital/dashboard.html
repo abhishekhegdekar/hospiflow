@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% load static hospiflow humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">Hospital operations</h1>
+    <p class="page-sub">Live overview for today, {% now "l, j F Y" %}</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <div class="dropdown">
+      <button class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-download me-1"></i>Export CSV</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{% url 'patient_export' %}">Patient register</a></li>
+        <li><a class="dropdown-item" href="{% url 'opd_export' %}">Today's OPD visits</a></li>
+        <li><a class="dropdown-item" href="{% url 'admission_export' %}">Admissions &amp; billing</a></li>
+        <li><a class="dropdown-item" href="{% url 'lab_export' %}">Lab orders &amp; results</a></li>
+        <li><a class="dropdown-item" href="{% url 'stock_export' %}">Pharmacy stock</a></li>
+        <li><a class="dropdown-item" href="{% url 'audit_export' %}">Audit log</a></li>
+      </ul>
+    </div>
+    <a href="{% url 'patient_create' %}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Register patient</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card stat-card h-100"><div class="card-body d-flex gap-3 align-items-center">
+      <div class="stat-icon icon-teal"><i class="bi bi-people"></i></div>
+      <div><div class="stat-value">{{ kpis.opd_today }}</div><div class="stat-label">OPD visits today · {{ kpis.waiting_now }} waiting</div></div>
+    </div></div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card stat-card h-100"><div class="card-body d-flex gap-3 align-items-center">
+      <div class="stat-icon icon-amber"><i class="bi bi-hourglass-split"></i></div>
+      <div><div class="stat-value">{% if kpis.avg_wait_today is not None %}{{ kpis.avg_wait_today }}<small class="fs-6 fw-normal"> min</small>{% else %}–{% endif %}</div>
+        <div class="stat-label">Avg OPD wait today{% if kpis.avg_wait_30 is not None %} · 30-day {{ kpis.avg_wait_30 }} min{% endif %}</div></div>
+    </div></div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="d-flex gap-3 align-items-center mb-2">
+        <div class="stat-icon icon-rose"><i class="bi bi-hospital"></i></div>
+        <div><div class="stat-value">{{ kpis.occupancy_pct }}%</div><div class="stat-label">Bed occupancy · {{ kpis.occupied }}/{{ kpis.total_beds }}</div></div>
+      </div>
+      <div class="progress" role="progressbar" aria-label="Bed occupancy" aria-valuenow="{{ kpis.occupancy_pct }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" data-width="{{ kpis.occupancy_pct }}"></div>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card stat-card h-100"><div class="card-body d-flex gap-3 align-items-center">
+      <div class="stat-icon icon-blue"><i class="bi bi-currency-rupee"></i></div>
+      <div><div class="stat-value">{{ kpis.revenue_30|inr }}</div><div class="stat-label">Inpatient revenue, last 30 days</div></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <a href="{% url 'lab_worklist' %}" class="card stat-card h-100 text-decoration-none text-body"><div class="card-body d-flex gap-3 align-items-center">
+      <div class="stat-icon icon-blue"><i class="bi bi-eyedropper"></i></div>
+      <div><div class="stat-value">{{ kpis.labs_pending }}</div><div class="stat-label">Lab tests pending{% if kpis.labs_urgent %} · <span class="text-danger fw-semibold">{{ kpis.labs_urgent }} urgent</span>{% endif %}</div></div>
+    </div></a>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <a href="{% url 'pharmacy' %}" class="card stat-card h-100 text-decoration-none text-body"><div class="card-body d-flex gap-3 align-items-center">
+      <div class="stat-icon icon-amber"><i class="bi bi-capsule"></i></div>
+      <div><div class="stat-value">{{ kpis.low_stock }}</div><div class="stat-label">Medicines to reorder · {{ kpis.expiring }} batch{{ kpis.expiring|pluralize:"es" }} near or past expiry</div></div>
+    </div></a>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <a href="{% url 'booking_list' %}" class="card stat-card h-100 text-decoration-none text-body"><div class="card-body d-flex gap-3 align-items-center">
+      <div class="stat-icon icon-teal"><i class="bi bi-calendar-check"></i></div>
+      <div><div class="stat-value">{% if kpis.no_show_pct is not None %}{{ kpis.no_show_pct }}%{% else %}–{% endif %}</div><div class="stat-label">Booking no-show rate, 30 days · {{ kpis.booked_today }} still to arrive today</div></div>
+    </div></a>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <a href="{% url 'admission_list' %}?status=DISCHARGED" class="card stat-card h-100 text-decoration-none text-body"><div class="card-body d-flex gap-3 align-items-center">
+      <div class="stat-icon icon-rose"><i class="bi bi-wallet2"></i></div>
+      <div><div class="stat-value">{{ kpis.dues|inr }}</div><div class="stat-label">Unpaid balances on discharged patients</div></div>
+    </div></a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header">OPD visits, last 14 days</div>
+      <div class="card-body"><div class="chart-box"><canvas id="chart-opd" aria-label="Line chart of OPD visits per day" role="img"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Revenue mix, last 30 days</div>
+      <div class="card-body"><div class="chart-box"><canvas id="chart-revenue" aria-label="Doughnut chart of revenue by category" role="img"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Bed status by ward</div>
+      <div class="card-body"><div class="chart-box"><canvas id="chart-wards" aria-label="Stacked bar chart of beds by ward" role="img"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">OPD load by department, last 30 days</div>
+      <div class="card-body"><div class="chart-box"><canvas id="chart-dept" aria-label="Bar chart of visits by department" role="img"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">Recent admissions <a href="{% url 'admission_list' %}" class="small fw-normal">View all</a></div>
+      <div class="table-responsive">
+        <table class="table table-hover table-stack">
+          <thead><tr><th>Patient</th><th>Bed</th><th>Doctor</th><th>Status</th><th class="text-end">Bill</th></tr></thead>
+          <tbody>
+          {% for a in recent_admissions %}
+            <tr data-href="{% url 'admission_detail' a.pk %}">
+              <td data-label="Patient"><a href="{% url 'admission_detail' a.pk %}" class="fw-semibold text-decoration-none">{{ a.patient.full_name }}</a></td>
+              <td data-label="Bed">{{ a.bed }}</td>
+              <td data-label="Doctor">{{ a.doctor }}</td>
+              <td data-label="Status"><span class="badge badge-soft-{{ a.status|status_color }}">{{ a.get_status_display }}</span></td>
+              <td data-label="Bill" class="text-end">{{ a.bill_total|inr }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="empty-state"><i class="bi bi-inbox"></i>No admissions yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">At a glance</div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex justify-content-between"><span>Registered patients</span><strong>{{ kpis.patients|intcomma }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>New in last 30 days</span><strong>{{ kpis.new_patients_30 }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Inpatients right now</span><strong>{{ kpis.admitted_now }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Beds being cleaned</span><strong>{{ kpis.cleaning }}</strong></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+{{ charts|json_script:"chart-data" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% load hospiflow %}
+{% block title %}{{ patient.uhid }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small">
+  <li class="breadcrumb-item"><a href="{% url 'patient_list' %}">Patients</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ patient.uhid }}</li>
+</ol></nav>
+
+<div class="card mb-3">
+  <div class="card-body p-4 d-flex flex-column flex-lg-row gap-3 justify-content-between">
+    <div class="d-flex gap-3 align-items-center">
+      <div class="stat-icon icon-teal fs-4"><i class="bi bi-person"></i></div>
+      <div>
+        <h1 class="page-title">{{ patient.full_name }}</h1>
+        <div class="text-secondary"><span class="mono">{{ patient.uhid }}</span> · {{ patient.age_display }} · {{ patient.get_gender_display }}{% if patient.blood_group %} · <span class="badge badge-soft-danger">{{ patient.blood_group }}</span>{% endif %}</div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-start">
+      {% if is_admin or is_reception %}
+        <a href="{% url 'opd_book' %}?patient={{ patient.pk }}" class="btn btn-primary"><i class="bi bi-ticket-perforated me-1"></i>OPD token</a>
+        <a href="{% url 'booking_create' %}?patient={{ patient.pk }}" class="btn btn-soft"><i class="bi bi-calendar-plus me-1"></i>Book slot</a>
+        <a href="{% url 'admit' %}?patient={{ patient.pk }}" class="btn btn-soft"><i class="bi bi-hospital me-1"></i>Admit</a>
+      {% endif %}
+      {% if is_admin or is_reception or is_doctor %}<a href="{% url 'vitals_add' patient.pk %}" class="btn btn-light"><i class="bi bi-heart-pulse me-1"></i>Vitals</a>{% endif %}
+      {% if is_admin or is_doctor %}<a href="{% url 'lab_order' patient.pk %}" class="btn btn-light"><i class="bi bi-eyedropper me-1"></i>Order test</a>{% endif %}
+      {% if is_admin or is_reception %}<a href="{% url 'patient_edit' patient.pk %}" class="btn btn-light"><i class="bi bi-pencil me-1"></i>Edit</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+{% if vitals %}
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between"><span>Latest vitals</span>{% if vitals.0.alerts %}<span class="badge badge-soft-danger">Check: {{ vitals.0.alerts|join:", " }}</span>{% endif %}</div>
+  <div class="card-body">{% include "partials/vitals_tiles.html" with v=vitals.0 %}</div>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Contact details</div>
+      <dl class="card-body mb-0">
+        <dt class="small text-secondary fw-normal">Phone</dt><dd class="mono">{{ patient.phone }}</dd>
+        <dt class="small text-secondary fw-normal">Date of birth</dt><dd>{{ patient.date_of_birth|date:"d M Y" }}</dd>
+        <dt class="small text-secondary fw-normal">Emergency contact</dt><dd>{{ patient.emergency_contact|default:"–" }}</dd>
+        <dt class="small text-secondary fw-normal">Address</dt><dd>{{ patient.address|default:"–"|linebreaksbr }}</dd>
+        <dt class="small text-secondary fw-normal">Registered</dt><dd class="mb-0">{{ patient.created_at|date:"d M Y, h:i A" }}</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header">Admissions</div>
+      <div class="table-responsive">
+        <table class="table table-hover table-stack">
+          <thead><tr><th>Admitted</th><th>Bed</th><th>Diagnosis</th><th>Status</th><th class="text-end">Bill</th></tr></thead>
+          <tbody>
+          {% for a in admissions %}
+            <tr data-href="{% url 'admission_detail' a.pk %}">
+              <td data-label="Admitted">{{ a.admitted_at|date:"d M Y" }}</td>
+              <td data-label="Bed">{{ a.bed }}</td>
+              <td data-label="Diagnosis">{{ a.diagnosis }}</td>
+              <td data-label="Status"><span class="badge badge-soft-{{ a.status|status_color }}">{{ a.get_status_display }}</span></td>
+              <td data-label="Bill" class="text-end">{{ a.bill_total|inr }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="empty-state py-4">No admissions.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card mb-3">
+      <div class="card-header">Lab results</div>
+      <div class="table-responsive">
+        <table class="table table-hover table-stack">
+          <thead><tr><th>Date</th><th>Test</th><th>Result</th><th>Flag</th></tr></thead>
+          <tbody>
+          {% for o in lab_orders %}
+            <tr {% if o.status == "COMPLETED" %}data-href="{% url 'lab_report' o.pk %}"{% endif %}>
+              <td data-label="Date">{{ o.ordered_at|date:"d M Y" }}</td>
+              <td data-label="Test">{{ o.test.name }}</td>
+              <td data-label="Result">{% if o.status == "COMPLETED" %}{% if o.result_value is not None %}{{ o.result_value|floatformat:"-2" }} {{ o.test.unit }}{% else %}{{ o.result_text|truncatechars:30 }}{% endif %}{% else %}<span class="badge badge-soft-warning">{{ o.get_status_display }}</span>{% endif %}</td>
+              <td data-label="Flag">{% include "partials/lab_flag.html" %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="empty-state py-4">No lab tests.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">OPD visits</div>
+      <div class="table-responsive">
+        <table class="table table-stack">
+          <thead><tr><th>Date</th><th>Token</th><th>Doctor</th><th>Reason</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for v in appointments %}
+            <tr>
+              <td data-label="Date">{{ v.date|date:"d M Y" }}</td>
+              <td data-label="Token">{% if v.token %}#{{ v.token }}{% else %}{{ v.slot_time|time:"h:i A" }}{% endif %}</td>
+              <td data-label="Doctor"><div class="text-end text-md-start">{{ v.doctor }}<div class="small text-secondary">{{ v.doctor.department }}</div></div></td>
+              <td data-label="Reason"><div class="text-end text-md-start">{{ v.reason|default:"–" }}{% if v.notes %}<div class="small text-secondary">{{ v.notes }}</div>{% endif %}</div></td>
+              <td data-label="Status"><span class="badge badge-soft-{{ v.status|status_color }}">{{ v.get_status_display }}</span></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="empty-state py-4">No OPD visits.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

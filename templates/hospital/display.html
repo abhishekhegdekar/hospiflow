@@ -1,0 +1,24 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Now serving · HospiFlow</title>
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="display-body" data-endpoint="{% url 'display_data' %}">
+  <div class="container-fluid p-3 p-md-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div class="d-flex align-items-center gap-2 fs-4 fw-bold"><span class="hf-brand-mark"><i class="bi bi-heart-pulse"></i></span>OPD · Now serving</div>
+      <div class="text-end small opacity-75">Updated <span id="updated">…</span></div>
+    </div>
+    <div class="row g-3" id="board" aria-live="polite"></div>
+    <p class="text-center small opacity-50 mt-4 mb-0">Please wait for your token number. For privacy, names are never shown on this screen. · Made by Abhishek Hegdekar</p>
+  </div>
+  <script src="{% static 'js/display.js' %}"></script>
+</body>
+</html>

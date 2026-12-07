@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load hospiflow %}
+{% block title %}Bed board{% endblock %}
+{% block body_attrs %}data-autorefresh="60"{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+  <div>
+    <h1 class="page-title">Bed board</h1>
+    <p class="page-sub">Live status of every bed. Tap an available bed to admit a patient.</p>
+  </div>
+  {% if is_admin or is_reception %}
+    <a href="{% url 'admit' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New admission</a>
+  {% endif %}
+</div>
+
+<div class="d-flex flex-wrap gap-3 mb-4 small">
+  <span class="d-flex align-items-center gap-2"><span class="legend-dot bg-success"></span>Available <strong>{{ counts.available }}</strong></span>
+  <span class="d-flex align-items-center gap-2"><span class="legend-dot bg-danger"></span>Occupied <strong>{{ counts.occupied }}</strong></span>
+  <span class="d-flex align-items-center gap-2"><span class="legend-dot bg-warning"></span>Cleaning <strong>{{ counts.cleaning }}</strong></span>
+</div>
+
+{% for row in ward_rows %}
+<section class="card mb-3" aria-labelledby="ward-{{ row.ward.pk }}">
+  <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+    <span id="ward-{{ row.ward.pk }}">{{ row.ward.name }} <span class="text-secondary fw-normal small">· {{ row.ward.get_ward_type_display }} · {{ row.ward.daily_rate|inr }}/day</span></span>
+    <span class="small fw-normal"><span class="badge badge-soft-success">{{ row.ward.free }} free</span> of {{ row.ward.total }}</span>
+  </div>
+  <div class="card-body">
+    <div class="bed-grid">
+      {% for item in row.beds %}
+        {% with b=item.bed a=item.admission %}
+        {% if b.status == "OCCUPIED" and a %}
+          <a class="bed-tile OCCUPIED" href="{% url 'admission_detail' a.pk %}" aria-label="Bed {{ b.number }}, occupied by {{ a.patient.full_name }}">
+            <span class="bed-no">{{ b.number }}</span>
+            <span class="bed-sub">{{ a.patient.full_name }}</span>
+            <span class="bed-sub">Day {{ a.days_stayed }} · {{ a.diagnosis }}</span>
+          </a>
+        {% elif b.status == "AVAILABLE" %}
+          {% if is_admin or is_reception %}
+          <a class="bed-tile AVAILABLE" href="{% url 'admit' %}?bed={{ b.pk }}" aria-label="Bed {{ b.number }}, available. Admit a patient">
+            <span class="bed-no">{{ b.number }}</span>
+            <span class="bed-sub text-success"><i class="bi bi-check-circle"></i> Available</span>
+            <span class="bed-sub">Tap to admit</span>
+          </a>
+          {% else %}
+          <div class="bed-tile AVAILABLE"><span class="bed-no">{{ b.number }}</span><span class="bed-sub text-success">Available</span></div>
+          {% endif %}
+        {% else %}
+          <div class="bed-tile CLEANING">
+            <span class="bed-no">{{ b.number }}</span>
+            <span class="bed-sub text-warning-emphasis"><i class="bi bi-stars"></i> Cleaning</span>
+            <form method="post" action="{% url 'bed_ready' b.pk %}" class="mt-auto">{% csrf_token %}
+              <button class="btn btn-sm btn-light w-100" type="submit">Mark ready</button>
+            </form>
+          </div>
+        {% endif %}
+        {% endwith %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% empty %}
+  <div class="card"><div class="empty-state"><i class="bi bi-hospital"></i>No wards set up yet. Add wards and beds in the admin panel.</div></div>
+{% endfor %}
+{% endblock %}

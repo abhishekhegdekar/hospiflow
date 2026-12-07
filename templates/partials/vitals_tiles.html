@@ -1,0 +1,9 @@
+{# Expects `v` (a Vitals row). #}
+<div class="row g-2">
+  <div class="col-4 col-md-2"><div class="vital {% if 'BP' in v.alerts %}alert-vital{% endif %}"><div class="v-label">BP</div><div class="v-value">{{ v.bp }}</div></div></div>
+  <div class="col-4 col-md-2"><div class="vital {% if 'Pulse' in v.alerts %}alert-vital{% endif %}"><div class="v-label">Pulse</div><div class="v-value">{{ v.pulse|default:"–" }}</div></div></div>
+  <div class="col-4 col-md-2"><div class="vital {% if 'Fever' in v.alerts %}alert-vital{% endif %}"><div class="v-label">Temp °F</div><div class="v-value">{{ v.temperature|default:"–" }}</div></div></div>
+  <div class="col-4 col-md-2"><div class="vital {% if 'SpO₂' in v.alerts %}alert-vital{% endif %}"><div class="v-label">SpO₂ %</div><div class="v-value">{{ v.spo2|default:"–" }}</div></div></div>
+  <div class="col-4 col-md-2"><div class="vital"><div class="v-label">Weight kg</div><div class="v-value">{{ v.weight|default:"–" }}</div></div></div>
+  <div class="col-4 col-md-2"><div class="vital"><div class="v-label">Taken</div><div class="v-value small fw-semibold">{{ v.recorded_at|date:"d M, h:i A" }}</div></div></div>
+</div>
